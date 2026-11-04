@@ -172,6 +172,8 @@ suite, the linter, and the security scan below.
   [Security tab](https://github.com/cyber-pnl/git-purge/security/code-scanning),
   and CI fails on any fixable `CRITICAL` or `HIGH` issue.
 
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
 ---
 
 ## License
