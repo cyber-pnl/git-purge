@@ -23,6 +23,7 @@ When PRs are merged on GitHub/GitLab/Bitbucket, remote branches get deleted auto
 - **Gone Branch Cleanup** — detects branches whose remote was pruned
 - **Optional Remote Cleanup** — also delete the matching remote branch, only once it is merged
 - **Automatic `.gitignore` Hygiene** — the `.git-purge/` log directory is ignored in your project automatically
+- **Self-Upgrade** — `git-purge upgrade` installs the latest release after verifying its checksum
 - **Interactive TUI** — keyboard-driven terminal UI built with Bubbletea
 - **Fail-Safe & Non-Destructive** — protected branches, SHA logging, `--dry-run` support
 - **Blazing Fast** — pure Go, scans large repos in milliseconds
@@ -54,6 +55,22 @@ export PATH="$PATH:$(go env GOPATH)/bin"
 
 **Option 3 — Download a pre-compiled binary** from the [Releases](https://github.com/cyber-pnl/git-purge/releases) page and add it to your `PATH`.
 
+**Upgrade an existing install:**
+
+```bash
+git-purge upgrade          # download and install the latest release (asks for confirmation)
+git-purge upgrade --check  # only check whether a newer version exists
+git-purge upgrade --yes    # upgrade without the confirmation prompt
+```
+
+The command compares your version (`git-purge version`) with the latest GitHub
+release and does nothing if you are already up to date. Otherwise it downloads
+the archive matching your OS and architecture (`linux`, `darwin`, `windows` ×
+`amd64`, `arm64`), verifies its SHA-256 checksum against the published
+`checksums.txt`, and replaces the current binary atomically. If the binary lives
+in a system directory such as `/usr/local/bin`, run it with `sudo`. Set
+`GITHUB_TOKEN` if you hit the GitHub API rate limit.
+
 ---
 
 ## Usage
@@ -76,7 +93,37 @@ git-purge --protect "main,master,release/*,staging"
 
 # Also delete the matching remote branch (merged branches only)
 git-purge --delete-remote
+
+# Show how every local branch is classified, without deleting anything
+git-purge list
+
+# Check for a newer release, then upgrade
+git-purge upgrade --check
+git-purge upgrade
 ```
+
+### Commands
+
+| Command | Description |
+|---------|-------------|
+| `git-purge` | Analyze branches and delete the dead ones (interactive TUI by default) |
+| `git-purge list` | Print every local branch with its status (`PROTECTED`, `GONE`, `MERGED`, `SQUASH_MERGED`, `ACTIVE_UNMERGED`) |
+| `git-purge version` | Print the installed version |
+| `git-purge upgrade` | Upgrade to the latest GitHub release (checksum verified) |
+
+### Flags
+
+| Flag | Default | Description |
+|------|---------|-------------|
+| `--dry-run` | `false` | Simulate without deleting anything |
+| `--force` | `false` | Skip the interactive selection (use with `--yes`) |
+| `--yes` | `false` | Auto-confirm all prompts (also skips the `upgrade` confirmation) |
+| `--keep-days N` | `0` | Keep branches modified within the last N days |
+| `--protect "a,b/*"` | — | Extra comma-separated protected branch patterns |
+| `--base BRANCH` | current branch | Base branch used for merge detection |
+| `--delete-remote` | `false` | Also delete the remote branch (merged branches only, same tip) |
+| `--verbose` | `false` | Verbose output |
+| `upgrade --check` | `false` | Only report whether a newer version is available |
 
 ---
 
@@ -117,6 +164,7 @@ flowchart TD
     CLI -->|list| LST[print classification]
     CLI -->|purge| RUN[runPurge]
     CLI -->|version| VER[print version]
+    CLI -->|upgrade| UPG[fetch latest release<br/>verify checksums.txt<br/>replace binary]
 
     RUN --> DRY{dry-run?}
     DRY -- yes --> OUT[print candidates<br/>nothing deleted]
@@ -138,7 +186,7 @@ flowchart TD
 **Layer responsibilities**
 
 ```
-internal/cli      → command handling, flags, orchestration (setup / purge / list)
+internal/cli      → command handling, flags, orchestration (setup / purge / list / upgrade)
 pkg/analyzer      → decides WHAT a branch is (merged, squash-merged, gone, ...)
 pkg/safety        → decides IF a branch may be deleted (protections, keep-days, logging)
 pkg/git           → thin adapter over the `git` CLI (exec.Command)
