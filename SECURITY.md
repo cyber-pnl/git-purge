@@ -56,6 +56,9 @@ as security issues.
   `git` itself (`ls-remote` and `push --delete`) when remote cleanup is enabled.
 - **No stored credentials.** git-purge never reads or writes Git credentials; it
   relies on your existing Git configuration and SSH agent.
+- **Verified self-upgrade.** `git-purge upgrade` downloads releases over HTTPS
+  and verifies the archive against the published `checksums.txt` before
+  replacing the current binary.
 
 ## Scope
 
