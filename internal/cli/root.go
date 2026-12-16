@@ -87,6 +87,7 @@ func newRootCmd() *cobra.Command {
 
 	root.AddCommand(newListCmd(base, protect, keepDays, verbose))
 	root.AddCommand(newVersionCmd())
+	root.AddCommand(newUpgradeCmd(&yes))
 	return root
 }
 
